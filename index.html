@@ -812,14 +812,24 @@ function saveProfile() {
   user.ava = tempAva;
   saveUser();
   closeModals();
-}
+} 
 function inviteFriend() {
+  const botUsername = "SilverChessBot";
+  const myId = tgUser ? tgUser.id : "10001";
+  const shareUrl = 'https://' + ['t.me/', botUsername, '?start=', myId].join('');
+  const shareText = "♟ SILVER GAMING — Haqiqiy Shaxmat va Shashka o'ynab, reyting ko'taring!";
+  const fullLink = 'https://' + ['t.me/share/url?url=', encodeURIComponent(shareUrl), '&text=', encodeURIComponent(shareText)].join('');
+
   user.coins += 500;
   saveUser();
-  const link = "https://t.me!";
-  if (tg && tg.openTelegramLink) tg.openTelegramLink(link);
-  else alert("Taklif havolasi nusxalandi! +500 🪙 Tanga bonus berildi.");
+
+  if (tg && tg.openTelegramLink) {
+    tg.openTelegramLink(fullLink);
+  } else {
+    alert("Taklif havolasi tayyor! +500 🪙 Tanga qo'shildi.");
+  }
 }
+  
 function closeModals() {
   document.querySelectorAll('.modal-bg').forEach(m => m.classList.remove('open'));
 }
