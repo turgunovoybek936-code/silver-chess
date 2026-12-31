@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Silver Gaming - Premium Chess & Checkers</title>
+    <style>
+        :root {
+            --bg: #08090c;
+            --card: #12141c;
+            --card-light: #1a1d28;
+            --gold: #f5b041;
+            --gold-grad: linear-gradient(135deg, #f7dc6f, #d68910);
+            --stars: #3498db;
+            --border: #252936;
+            --text-muted: #8a90a2;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; user-select: none; }
+        body { background: var(--bg); color: #fff; padding-bottom: 85px; overflow-x: hidden; }
+        .header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 12px 15px; background: rgba(12, 14, 20, 0.95);
+            border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100;
+        }
+        .brand { display: flex; align-items: center; gap: 8px; }
+        .brand-icon { font-size: 24px; filter: drop-shadow(0 0 6px rgba(245, 176, 65, 0.5)); }
+        .brand-title { font-weight: 900; font-size: 16px; letter-spacing: 1px; }
+        .brand-sub { font-size: 9px; color: var(--gold); letter-spacing: 1.5px; display: block; }
+        .wallet { display: flex; gap: 8px; }
+        .pill {
+            background: var(--card); border: 1px solid var(--border);
+            padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: 700;
+            display: flex; align-items: center; gap: 4px;
+        }
+        .section { display: none; padding: 15px; animation: fadeIn 0.2s ease; }
+        .section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+        .profile-strip {
+            background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+            padding: 12px; display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 15px; cursor: pointer;
+        }
+        .user-info { display: flex; align-items: center; gap: 10px; }
+        .avatar-circle {
+            width: 42px; height: 42px; border-radius: 50%; background: var(--card-light);
+            border: 2px solid var(--gold); display: flex; align-items: center; justify-content: center; font-size: 22px;
+        }
+        .elo-badge {
+            background: rgba(245, 176, 65, 0.12); border: 1px solid var(--gold);
+            color: var(--gold); padding: 4px 10px; border-radius: 10px; font-size: 12px; font-weight: 800;
+        }
+        .mode-switch {
+            display: flex; background: var(--card); border: 1px solid var(--border);
+            border-radius: 12px; padding: 4px; margin-bottom: 16px;
+        }
+        .mode-btn {
+            flex: 1; padding: 10px; text-align: center; border-radius: 9px;
+            font-weight: 800; font-size: 13px; color: var(--text-muted); cursor: pointer; transition: 0.2s;
+        }
+        .mode-btn.active { background: var(--gold-grad); color: #000; box-shadow: 0 2px 10px rgba(245, 176, 65, 0.3); }
+        .label-title { font-size: 11px; color: var(--text-muted); text-align: center; letter-spacing: 1.5px; margin-bottom: 8px; text-transform: uppercase; }
+        .time-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 18px; }
+        .time-card {
+            background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+            padding: 10px 4px; text-align: center; cursor: pointer; transition: 0.2s;
+        }
+        .time-card.active { border-color: var(--gold); background: rgba(245, 176, 65, 0.1); }
+        .time-card b { display: block; font-size: 14px; color: #fff; }
+        .time-card span { font-size: 10px; color: var(--text-muted); }
+        .btn-gold {
+            width: 100%; background: var(--gold-grad); color: #000; border: none;
+            border-radius: 14px; padding: 15px; text-align: left; cursor: pointer;
+            display: flex; align-items: center; gap: 12px; margin-bottom: 10px;
+            box-shadow: 0 4px 18px rgba(245, 176, 65, 0.25);
+        }
+        .btn-dark {
+            width: 100%; background: var(--card); color: #fff; border: 1px solid var(--border);
+            border-radius: 14px; padding: 14px; text-align: left; cursor: pointer;
+            display: flex; align-items: center; gap: 12px; margin-bottom: 10px;
+        }
+        .btn-icon { font-size: 26px; }
+        .btn-text b { display: block; font-size: 15px; font-weight: 800; }
+        .btn-text span { font-size: 11px; opacity: 0.8; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .shop-card {
+            background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+            padding: 10px; position: relative; display: flex; flex-direction: column; justify-content: space-between;
+        }
+        .shop-card.vip { border-color: var(--stars); box-shadow: 0 0 12px rgba(52, 152, 219, 0.15); }
+        .badge-top {
+            position: absolute; top: 8px; left: 8px; font-size: 9px; font-weight: 800;
+            padding: 2px 6px; border-radius: 5px; background: var(--gold); color: #000;
+        }
+        .badge-top.stars { background: var(--stars); color: #fff; }
+        .preview-box {
+            height: 85px; background: #0b0c10; border-radius: 10px; margin-bottom: 8px;
+            display: flex; align-items: center; justify-content: center; font-size: 38px;
+        }
+        .action-small {
+            width: 100%; padding: 8px; border-radius: 8px; border: none; font-weight: 800;
+            font-size: 11px; cursor: pointer; background: var(--card-light); color: #fff; margin-top: 8px;
+        }
+        .action-small.stars-btn { background: linear-gradient(135deg, #3498db, #2980b9); }
+        .action-small.equipped { background: #27ae60; }
+        .board-wrap {
+            width: 100%; max-width: 350px; aspect-ratio: 1; margin: 10px auto;
+            display: grid; grid-template-columns: repeat(8, 1fr);
+            border: 3px solid var(--gold); border-radius: 8px; overflow: hidden;
+        }
+        .sq {
+            display: flex; align-items: center; justify-content: center;
+            font-size: 26px; position: relative; cursor: pointer;
+        }
+        .sq.selected { box-shadow: inset 0 0 0 3px #f5b041; }
+        .hint-dot {
+            width: 12px; height: 12px; border-radius: 50%;
+            background: rgba(46, 204, 113, 0.85); box-shadow: 0 0 8px #2ecc71;
+        }
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 0; right: 0; background: #0e1016;
+            border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 8px 0; z-index: 100;
+        }
+        .nav-btn { text-align: center; font-size: 10px; color: var(--text-muted); cursor: pointer; flex: 1; }
+        .nav-btn.active { color: var(--gold); font-weight: 700; }
+        .nav-btn span { display: block; font-size: 19px; margin-bottom: 2px; }
+    </style>
+</head>
+<body>
+    <!-- TEPADAGI PANEL -->
+    <div class="header">
+        <div class="brand">
+            <span class="brand-icon">♞</span>
+            <div>
+                <div class="brand-title">SILVER GAMING</div>
+                <span class="brand-sub">CHESS & CHECKERS</span>
+            </div>
+        </div>
+        <div class="wallet">
+            <div class="pill">🪙 <span id="coins-val">1500</span></div>
+            <div class="pill" style="border-color: var(--stars);">⭐️ <span id="stars-val">0</span></div>
+        </div>
+    </div>
+
+    <!-- 1. BOSH SAHIFA -->
+    <div id="sec-home" class="section active">
+        <div class="profile-strip" onclick="navTo('sec-profile')">
+            <div class="user-info">
+                <div class="avatar-circle" id="home-avatar">👑</div>
+                <div>
+                    <b id="home-nick" style="font-size:14px;">O'yinchi</b>
+                    <div style="font-size:11px; color:var(--text-muted);" id="home-id">ID: #10001</div>
+                </div>
+            </div>
+            <div class="elo-badge">🏆 <span id="home-elo">1200</span> ELO</div>
+        </div>
+
+        <div class="mode-switch">
+            <div class="mode-btn active" id="mode-chess" onclick="selectGameMode('chess')">♔ SHAXMAT</div>
+            <div class="mode-btn" id="mode-checkers" onclick="selectGameMode('checkers')">🔴 SHASHKA</div>
+        </div>
+
+        <div class="label-title">O'yin vaqtini tanlang</div>
+        <div class="time-grid">
+            <div class="time-card" onclick="selectTime(3, this)"><b>3 min</b><span>Bullet</span></div>
+            <div class="time-card active" onclick="selectTime(5, this)"><b>5 min</b><span>Blitz</span></div>
+            <div class="time-card" onclick="selectTime(10, this)"><b>10 min</b><span>Rapid</span></div>
+            <div class="time-card" onclick="selectTime(15, this)"><b>15 min</b><span>Klassik</span></div>
+        </div>
+
+        <button class="btn-gold" onclick="startMatch('ranked')">
+            <span class="btn-icon">⚔️</span>
+            <div class="btn-text">
+                <b>REYTINGLI O'YIN (Random)</b>
+                <span>Tasodifiy raqib • +25 Tanga & Elo</span>
+            </div>
+        </button>
+
+        <button class="btn-dark" onclick="startMatch('bot')">
+            <span class="btn-icon">🤖</span>
+            <div class="btn-text">
+                <b>BOT BILAN O'YNASH (AI)</b>
+                <span>Darhol boshlash • Mashq rejimi</span>
+            </div>
+        </button>
+
+        <button class="btn-dark" onclick="inviteFriend()">
+            <span class="btn-icon">🤝</span>
+            <div class="btn-text">
+                <b>DO'ST BILAN O'YNASH</b>
+                <span>Maxsus havola orqali taklif qilish</span>
+            </div>
+        </button>
+    </div>
+
+    <!-- 2. VIP DO'KON -->
+    <div id="sec-shop" class="section">
+        <div class="mode-switch">
+            <div class="mode-btn active" id="tab-boards" onclick="switchShopTab('boards')">♟ Doskalar</div>
+            <div class="mode-btn" id="tab-pieces" onclick="switchShopTab('pieces')">👑 Donalar</div>
+        </div>
+        <div class="grid-2" id="shop-container"></div>
+    </div>
+
+    <!-- 3. PROFIL VA AVATAR -->
+    <div id="sec-profile" class="section">
+        <div style="background:var(--card); border:1px solid var(--border); border-radius:16px; padding:16px; text-align:center; margin-bottom:15px;">
+            <div class="avatar-circle" id="prof-avatar" style="width:68px; height:68px; font-size:34px; margin:0 auto 10px;">👑</div>
+            <div style="font-size:12px; color:var(--gold); font-weight:700;" id="prof-id">ID: #10001</div>
+            <input type="text" id="nick-input" placeholder="Yangi nik yozing..." style="width:100%; margin-top:12px; padding:10px; border-radius:10px; border:1px solid var(--border); background:#0b0c10; color:#fff; text-align:center; font-weight:700;">
+            <button onclick="saveProfile()" style="width:100%; margin-top:10px; padding:10px; border-radius:10px; border:none; background:var(--gold-grad); color:#000; font-weight:800;">SAQLASH</button>
+        </div>
+
+        <div class="label-title">Avatar tanlang</div>
+        <div class="time-grid" id="avatar-picker"></div>
+    </div>
+
+    <!-- 4. O'YIN MAYDONI -->
+    <div id="sec-game" class="section">
+        <div style="display:flex; justify-content:space-between; align-items:center; background:var(--card); padding:10px; border-radius:12px; border:1px solid var(--border);">
+            <button onclick="exitGame()" style="background:#c0392b; color:#fff; border:none; padding:6px 12px; border-radius:8px; font-weight:700;">Chiqish</button>
+            <div style="text-align:center;">
+                <div style="font-size:12px; font-weight:800; color:var(--gold);" id="opponent-name">Raqib (Bot AI)</div>
+                <div style="font-size:11px; color:var(--text-muted);" id="game-status">Sizning navbatingiz (Oq)</div>
+            </div>
+            <div class="elo-badge" id="timer-box">05:00</div>
+        </div>
+
+        <div class="board-wrap" id="game-board"></div>
+
+        <div style="text-align:center; font-size:11px; color:var(--text-muted); margin-top:8px;">
+            Dona ustiga bosing — yashil nuqtalar yurish yo'lini ko'rsatadi
+        </div>
+    </div>
+
+    <!-- PASTKI MENYU -->
+    <div class="bottom-nav">
+        <div class="nav-btn active" id="nav-home" onclick="navTo('sec-home')"><span>🏠</span>Bosh sahifa</div>
+        <div class="nav-btn" id="nav-shop" onclick="navTo('sec-shop')"><span>🛒</span>Do'kon</div>
+        <div class="nav-btn" id="nav-profile" onclick="navTo('sec-profile')"><span>👤</span>Profil</div>
+    </div>
+<script>
+let userData = JSON.parse(localStorage.getItem('sg_user')) || {
+    id: '#' + Math.floor(10000 + Math.random() * 90000),
+    nick: 'Silver_Player',
+    avatar: '👑',
+    coins: 1500,
+    stars: 0,
+    elo: 1200,
+    owned: ['b_wood', 'p_classic'],
+    activeBoard: 'b_wood',
+    activePiece: 'p_classic'
+};
+
+let gameMode = 'chess';
+let selectedMinutes = 5;
+let shopTab = 'boards';
+let timerInterval = null;
+let secondsLeft = 300;
+
+const catalog = {
+    boards: [
+        { id: 'b_wood', name: "Eman Yog'och", desc: "Klassik to'plam", price: 0, currency: 'free', icon: '🟫', light: '#f0d9b5', dark: '#b58863' },
+        { id: 'b_marble', name: "Marmar Doska", desc: "+10% XP bonus", price: 1000, currency: 'coins', icon: '🏁', light: '#ecf0f1', dark: '#2c3e50' },
+        { id: 'b_led', name: "LED Shisha", desc: "Neon effekt • VIP", price: 150, currency: 'stars', icon: '💠', light: '#1b4965', dark: '#0d1b2a' },
+        { id: 'b_gold', name: "Oltin Doska", desc: "Premium • +20% Tanga", price: 300, currency: 'stars', icon: '🟨', light: '#f7dc6f', dark: '#9a7d0a' }
+    ],
+    pieces: [
+        { id: 'p_classic', name: "Klassik Donalar", desc: "Standart to'plam", price: 0, currency: 'free', icon: '♟️' },
+        { id: 'p_silver', name: "Kumush Xrom", desc: "32 ta maxsus dona", price: 1200, currency: 'coins', icon: '🥈' },
+        { id: 'p_gold', name: "Oltin Qirol", desc: "Premium animatsiya", price: 250, currency: 'stars', icon: '👑' },
+        { id: 'p_diamond', name: "Olmos To'plam", desc: "Eng kamyob status", price: 500, currency: 'stars', icon: '💎' }
+    ]
+};
+
+const avatars = ['👑', '♞', '🦁', '🦅', '🐺', '💎', '🔥', '⚔️'];
+
+function saveState() {
+    localStorage.setItem('sg_user', JSON.stringify(userData));
+    updateUI();
+}
+
+function updateUI() {
+    document.getElementById('coins-val').innerText = userData.coins;
+    document.getElementById('stars-val').innerText = userData.stars;
+    document.getElementById('home-nick').innerText = userData.nick;
+    document.getElementById('home-id').innerText = 'ID: ' + userData.id;
+    document.getElementById('home-elo').innerText = userData.elo;
+    document.getElementById('home-avatar').innerText = userData.avatar;
+    document.getElementById('prof-avatar').innerText = userData.avatar;
+    document.getElementById('prof-id').innerText = 'ID: ' + userData.id;
+    document.getElementById('nick-input').value = userData.nick;
+}
+
+function navTo(secId) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.getElementById(secId).classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    if (secId === 'sec-home') document.getElementById('nav-home').classList.add('active');
+    if (secId === 'sec-shop') { document.getElementById('nav-shop').classList.add('active'); renderShop(); }
+    if (secId === 'sec-profile') { document.getElementById('nav-profile').classList.add('active'); renderAvatars(); }
+}
+
+function selectGameMode(mode) {
+    gameMode = mode;
+    document.getElementById('mode-chess').classList.toggle('active', mode === 'chess');
+    document.getElementById('mode-checkers').classList.toggle('active', mode === 'checkers');
+}
+
+function selectTime(mins, el) {
+    selectedMinutes = mins;
+    document.querySelectorAll('.time-card').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+}
+
+function renderAvatars() {
+    const box = document.getElementById('avatar-picker');
+    box.innerHTML = '';
+    avatars.forEach(av => {
+        const active = userData.avatar === av ? 'active' : '';
+        box.innerHTML += `<div class="time-card ${active}" onclick="pickAvatar('${av}')" style="font-size:24px;">${av}</div>`;
+    });
+}
+
+function pickAvatar(av) { userData.avatar = av; saveState(); renderAvatars(); }
+
+function saveProfile() {
+    const val = document.getElementById('nick-input').value.trim();
+    if (val.length >= 2) { userData.nick = val; saveState(); alert("Profil saqlandi!"); }
+}
+
+function switchShopTab(tab) {
+    shopTab = tab;
+    document.getElementById('tab-boards').classList.toggle('active', tab === 'boards');
+    document.getElementById('tab-pieces').classList.toggle('active', tab === 'pieces');
+    renderShop();
+}
+
+function renderShop() {
+    const container = document.getElementById('shop-container');
+    container.innerHTML = '';
+    catalog[shopTab].forEach(item => {
+        const isOwned = userData.owned.includes(item.id);
+        const isEquipped = userData.activeBoard === item.id || userData.activePiece === item.id;
+        let btnLabel = isEquipped ? 'TANLANGAN ✓' : (isOwned ? 'TANLASH' : (item.currency === 'stars' ? `⭐️ ${item.price} Stars` : `🪙 ${item.price}`));
+        let btnClass = isEquipped ? 'action-small equipped' : (item.currency === 'stars' ? 'action-small stars-btn' : 'action-small');
+        let badge = item.currency === 'stars' ? `<div class="badge-top stars">VIP STARS</div>` : (item.price > 0 ? `<div class="badge-top">HIT</div>` : '');
+        container.innerHTML += `
+            <div class="shop-card ${item.currency === 'stars' ? 'vip' : ''}">
+                ${badge}
+                <div class="preview-box">${item.icon}</div>
+                <div>
+                    <div style="font-weight:800; font-size:13px;">${item.name}</div>
+                    <div style="font-size:10px; color:var(--text-muted);">${item.desc}</div>
+                    <button class="${btnClass}" onclick="buyOrEquip('${item.id}')">${btnLabel}</button>
+                </div>
+            </div>`;
+    });
+}
+
+function buyOrEquip(id) {
+    const item = [...catalog.boards, ...catalog.pieces].find(x => x.id === id);
+    if (userData.owned.includes(id)) {
+        if (id.startsWith('b_')) userData.activeBoard = id;
+        if (id.startsWith('p_')) userData.activePiece = id;
+        saveState(); renderShop(); return;
+    }
+    if (item.currency === 'coins') {
+        if (userData.coins >= item.price) { userData.coins -= item.price; userData.owned.push(id); saveState(); renderShop(); }
+        else alert("Tangalar yetarli emas!");
+    } else if (item.currency === 'stars') {
+        if (confirm(`"${item.name}" to'plamini ${item.price} Telegram Stars'ga olasizmi?`)) { userData.owned.push(id); saveState(); renderShop(); }
+    }
+}
+
+function inviteFriend() { alert("Taklif havolangiz nusxalandi! ID: " + userData.id); }
+let boardState = [];
+let selectedSq = null;
+let validMoves = [];
+let turn = 'w';
+
+function startMatch(type) {
+    navTo('sec-game');
+    const botNames = ['Shohrux_Pro (1240)', 'Temur_Chess (1190)', 'Aziz_Grand (1280)'];
+    document.getElementById('opponent-name').innerText = type === 'ranked' ? botNames[Math.floor(Math.random() * 3)] : 'Silver_Bot (AI)';
+    secondsLeft = selectedMinutes * 60;
+    startTimer();
+    initBoard();
+}
+
+function startTimer() {
+    clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+        secondsLeft--;
+        let m = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
+        let s = String(secondsLeft % 60).padStart(2, '0');
+        document.getElementById('timer-box').innerText = `${m}:${s}`;
+        if (secondsLeft <= 0) { clearInterval(timerInterval); alert("Vaqt tugadi!"); exitGame(); }
+    }, 1000);
+}
+
+function exitGame() { clearInterval(timerInterval); navTo('sec-home'); }
+
+function initBoard() {
+    turn = 'w'; selectedSq = null; validMoves = [];
+    document.getElementById('game-status').innerText = "Sizning navbatingiz (Oq)";
+    boardState = Array(8).fill(null).map(() => Array(8).fill(null));
+    if (gameMode === 'chess') {
+        const backB = ['♜','♞','♝','♛','♚','♝','♞','♜'];
+        const backW = ['♖','♘','♗','♕','♔','♗','♘','♖'];
+        for (let c = 0; c < 8; c++) {
+            boardState[0][c] = { p: backB[c], color: 'b' };
+            boardState[1][c] = { p: '♟', color: 'b' };
+            boardState[6][c] = { p: '♙', color: 'w' };
+            boardState[7][c] = { p: backW[c], color: 'w' };
+        }
+    } else {
+        for (let r = 0; r < 8; r++) {
+            for (let c = 0; c < 8; c++) {
+                if ((r + c) % 2 !== 0) {
+                    if (r < 3) boardState[r][c] = { p: '⚫', color: 'b' };
+                    if (r > 4) boardState[r][c] = { p: '🔴', color: 'w' };
+                }
+            }
+        }
+    }
+    renderBoard();
+}
+
+function getMoves(r, c) {
+    const piece = boardState[r][c];
+    if (!piece) return [];
+    let moves = [];
+    const dir = piece.color === 'w' ? -1 : 1;
+    if (gameMode === 'checkers') {
+        [-1, 1].forEach(dc => {
+            let nr = r + dir, nc = c + dc;
+            if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+                if (!boardState[nr][nc]) moves.push({ r: nr, c: nc });
+                else if (boardState[nr][nc].color !== piece.color) {
+                    let jr = nr + dir, jc = nc + dc;
+                    if (jr >= 0 && jr < 8 && jc >= 0 && jc < 8 && !boardState[jr][jc]) moves.push({ r: jr, c: jc, capR: nr, capC: nc });
+                }
+            }
+        });
+    } else if (piece.p === '♙' || piece.p === '♟') {
+        if (r + dir >= 0 && r + dir < 8 && !boardState[r + dir][c]) {
+            moves.push({ r: r + dir, c: c });
+            if ((r === 6 && piece.color === 'w' || r === 1 && piece.color === 'b') && !boardState[r + 2 * dir][c]) moves.push({ r: r + 2 * dir, c: c });
+        }
+        [-1, 1].forEach(dc => {
+            let nr = r + dir, nc = c + dc;
+            if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && boardState[nr][nc] && boardState[nr][nc].color !== piece.color) moves.push({ r: nr, c: nc });
+        });
+    } else if (piece.p === '♘' || piece.p === '♞') {
+        [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(([dr, dc]) => {
+            let nr = r + dr, nc = c + dc;
+            if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && (!boardState[nr][nc] || boardState[nr][nc].color !== piece.color)) moves.push({ r: nr, c: nc });
+        });
+    } else {
+        let maxS = (piece.p === '♔' || piece.p === '♚') ? 1 : 7;
+        [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]].forEach(([dr, dc]) => {
+            if ((piece.p === '♖' || piece.p === '♜') && dr !== 0 && dc !== 0) return;
+            if ((piece.p === '♗' || piece.p === '♝') && (dr === 0 || dc === 0)) return;
+            for (let s = 1; s <= maxS; s++) {
+                let nr = r + dr * s, nc = c + dc * s;
+                if (nr < 0 || nr >= 8 || nc < 0 || nc >= 8) break;
+                if (!boardState[nr][nc]) moves.push({ r: nr, c: nc });
+                else { if (boardState[nr][nc].color !== piece.color) moves.push({ r: nr, c: nc }); break; }
+            }
+        });
+    }
+    return moves;
+}
+
+function renderBoard() {
+    const el = document.getElementById('game-board');
+    el.innerHTML = '';
+    const skin = catalog.boards.find(b => b.id === userData.activeBoard) || catalog.boards[0];
+    for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+            const sq = document.createElement('div');
+            sq.className = 'sq';
+            sq.style.backgroundColor = (r + c) % 2 === 0 ? skin.light : skin.dark;
+            if (selectedSq && selectedSq.r === r && selectedSq.c === c) sq.classList.add('selected');
+            if (boardState[r][c]) {
+                sq.innerText = boardState[r][c].p;
+                if (userData.activePiece === 'p_gold' && boardState[r][c].color === 'w') sq.style.textShadow = '0 0 8px #f5b041';
+                if (userData.activePiece === 'p_diamond' && boardState[r][c].color === 'w') sq.style.textShadow = '0 0 8px #3498db';
+            }
+            if (validMoves.some(m => m.r === r && m.c === c)) {
+                const dot = document.createElement('div');
+                dot.className = 'hint-dot'; dot.style.position = 'absolute';
+                sq.appendChild(dot);
+            }
+            sq.onclick = () => onSquareClick(r, c);
+            el.appendChild(sq);
+        }
+    }
+}
+
+function onSquareClick(r, c) {
+    if (turn !== 'w') return;
+    const move = validMoves.find(m => m.r === r && m.c === c);
+    if (move && selectedSq) {
+        boardState[r][c] = boardState[selectedSq.r][selectedSq.c];
+        boardState[selectedSq.r][selectedSq.c] = null;
+        if (move.capR !== undefined) boardState[move.capR][move.capC] = null;
+        selectedSq = null; validMoves = []; turn = 'b';
+        document.getElementById('game-status').innerText = "Raqib o'ylamoqda...";
+        renderBoard(); setTimeout(botMove, 600); return;
+    }
+    if (boardState[r][c] && boardState[r][c].color === 'w') {
+        selectedSq = { r: r, c: c }; validMoves = getMoves(r, c); renderBoard();
+    }
+}
+
+function botMove() {
+    let allBotMoves = [];
+    for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+            if (boardState[r][c] && boardState[r][c].color === 'b') getMoves(r, c).forEach(m => allBotMoves.push({ fromR: r, fromC: c, to: m }));
+        }
+    }
+    if (allBotMoves.length === 0) {
+        userData.coins += 25; userData.elo += 15; saveState();
+        alert("Tabriklaymiz! Siz g'alaba qozondingiz (+25 Tanga, +15 Elo)");
+        exitGame(); return;
+    }
+    const pick = allBotMoves[Math.floor(Math.random() * allBotMoves.length)];
+    boardState[pick.to.r][pick.to.c] = boardState[pick.fromR][pick.fromC];
+    boardState[pick.fromR][pick.fromC] = null;
+    if (pick.to.capR !== undefined) boardState[pick.to.capR][pick.to.capC] = null;
+    turn = 'w'; document.getElementById('game-status').innerText = "Sizning navbatingiz (Oq)"; renderBoard();
+}
+
+updateUI();
+</script>
+</body>
+</html>
