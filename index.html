@@ -7,6 +7,7 @@
 <script>document.write('<scr'+'ipt src="https://' + ['telegram','.org','/js/telegram-web-app.js'].join('') + '"></scr'+'ipt>');</script>
 <script>document.write('<scr'+'ipt src="https://' + ['cdnjs.cloudflare','.com','/ajax/libs/chess.js/0.10.3/chess.min.js'].join('') + '"></scr'+'ipt>');</script>
 <script>document.write('<link href="https://' + ['fonts.googleapis','.com','/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800&display=swap'].join('') + '" rel="stylesheet">');</script>
+<script>document.write('<scr'+'ipt src="https://' + ['www.gstatic','.com','/firebasejs/8.10.1/firebase-app.js'].join('') + '"></scr'+'ipt><scr'+'ipt src="https://' + ['www.gstatic','.com','/firebasejs/8.10.1/firebase-database.js'].join('') + '"></scr'+'ipt>');</script>
 
 
 <style>
@@ -271,6 +272,62 @@
       <div style="font-size:11px;color:var(--text-muted)">Minimax intellekt • G'alaba uchun +100 Tanga</div>
     </div>
   </button>
+  <button class="act-btn" style="border-color:rgba(34,197,94,0.45);background:linear-gradient(135deg,#132218,#121216)" onclick="openOnlineModal()">
+    <div class="act-icon" style="background:rgba(34,197,94,0.2)">🌐</div>
+    <div>
+      <div style="font-size:14px;font-weight:800;color:#4ade80">DO'ST BILAN ONLINE (PvP)</div>
+      <div style="font-size:11px;color:var(--text-muted)">Jonli o'yin • Xona ochish yoki kod bilan kirish</div>
+    </div>
+  </button>
+
+  <div class="modal-bg" id="online-modal">
+    <div class="modal-box" style="text-align:center">
+      <div style="font-size:16px;font-weight:800;color:var(--gold-light);margin-bottom:8px">🌐 Online Do'st bilan o'ynash</div>
+      <div id="room-wait-box" style="display:none;background:#09090b;border:1px solid var(--border-gold);border-radius:12px;padding:12px;margin-bottom:10px">
+        <div style="font-size:11px;color:var(--text-muted)">Xona kodi (Do'stingizga yuboring):</div>
+        <div style="font-size:24px;font-weight:900;letter-spacing:3px;color:var(--gold-light);margin:4px 0" id="created-room-code">------</div>
+        <div style="font-size:11px;color:#4ade80">⏳ Do'stingiz kirishi kutilmoqda...</div>
+      </div>
+      <button id="create-room-btn" class="coin-btn" style="margin-bottom:10px" onclick="createOnlineRoom()">➕ Yangi xona ochish</button>
+      <div style="font-size:11px;color:var(--text-muted);margin:6px 0">— YOKI KOD BILAN KIRING —</div>
+      <input type="text" id="join-code-inp" class="inp" placeholder="6 xonali xona kodini kiriting..." maxlength="6" style="text-align:center;font-weight:800;letter-spacing:2px">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <button class="ctrl-btn" onclick="cancelOnlineRoom()">Bekor qilish</button>
+        <button class="ctrl-btn" style="background:var(--gold-grad);color:#111;border:none" onclick="joinOnlineRoom()">Kirish ➡️</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="result-modal">
+    <div class="modal-box" style="text-align:center;position:relative;overflow:hidden">
+      <div style="font-size:48px;margin-bottom:6px" id="res-icon">🏆</div>
+      <div style="font-family:'Cinzel',serif;font-size:20px;font-weight:900;color:var(--gold-light)" id="res-title">G'ALABA!</div>
+      <div style="font-size:12px;color:var(--text-muted);margin:6px 0 12px" id="res-msg">Ajoyib o'yin!</div>
+      <div style="background:#09090b;border:1px solid var(--border-gold);border-radius:12px;padding:10px;margin-bottom:14px;font-size:13px;font-weight:800;color:#4ade80" id="res-reward">+150 🪙 Tanga • +20 Elo</div>
+      <button class="coin-btn" onclick="closeResultModal()">Bosh sahifaga qaytish</button>
+    </div>
+  </div>
+  <button class="act-btn" style="border-color:rgba(56,189,248,0.45);background:linear-gradient(135deg,#111d29,#121216)" onclick="openGlobalChat()">
+    <div class="act-icon" style="background:rgba(56,189,248,0.2)">💬</div>
+    <div>
+      <div style="font-size:14px;font-weight:800;color:#38bdf8">UMUMIY OCHIQ CHAT</div>
+      <div style="font-size:11px;color:var(--text-muted)">Barcha o'yinchilar bilan jonli muloqot</div>
+    </div>
+  </button>
+
+  <div class="modal-bg" id="global-chat-modal">
+    <div class="modal-box" style="max-width:380px;padding:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <span style="font-size:15px;font-weight:800;color:#38bdf8">💬 Umumiy Ochiq Chat</span>
+        <button class="icon-btn" onclick="closeModals()">✕</button>
+      </div>
+      <div id="global-chat-box" style="height:260px;overflow-y:auto;background:#09090b;border:1px solid var(--border-subtle);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;margin-bottom:8px;font-size:12px"></div>
+      <div style="display:flex;gap:6px">
+        <input type="text" id="global-chat-inp" class="inp" style="margin:0;padding:9px" placeholder="Xabar yozing..." maxlength="120" onkeydown="if(event.key==='Enter')sendGlobalMsg()">
+        <button class="coin-btn" style="width:auto;padding:0 14px" onclick="sendGlobalMsg()">➤</button>
+      </div>
+    </div>
+  </div>
 
   <button class="act-btn" onclick="inviteFriend()">
     <div class="act-icon">👥</div>
@@ -391,6 +448,15 @@
     <button class="stk-btn" onclick="sendSticker('🤯', 'Shoshma, o\'ylab olay...')">🤯</button>
     <button class="stk-btn" onclick="sendSticker('🥶', 'Mot yaqinlashyapti!')">🥶</button>
     <button class="stk-btn" onclick="sendSticker('🤝', 'Ajoyib o\'yin!')">🤝</button>
+  </div>
+  <div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:12px;padding:7px;margin-top:6px">
+    <div id="match-chat-box" style="max-height:64px;overflow-y:auto;font-size:11px;color:#e4e4e7;margin-bottom:5px;display:flex;flex-direction:column;gap:3px">
+      <div style="color:var(--text-muted);font-size:10px">💬 Raqib bilan o'yin ichida yozishing...</div>
+    </div>
+    <div style="display:flex;gap:5px">
+      <input type="text" id="match-chat-inp" class="inp" style="margin:0;padding:7px 9px;font-size:12px" placeholder="Raqibga xabar yozing..." maxlength="80" onkeydown="if(event.key==='Enter')sendMatchMsg()">
+      <button class="ctrl-btn" style="padding:0 12px;background:var(--gold-grad);color:#111;border:none" onclick="sendMatchMsg()">➤</button>
+    </div>
   </div>
 
   <div class="game-controls">
@@ -1272,6 +1338,222 @@ function endMatch(won, msg) {
     alert(msg);
   }
   saveUser();
+  goTab('sec-home', document.getElementById('nav-home'));
+}
+/* FIREBASE REALTIME DB (ONLINE PVP & LIVE CHATS) */
+const fbUrl = 'https://' + ['silver-gaming-850c4-default-rtdb','.firebaseio','.com'].join('');
+let db = null;
+if (window.firebase) {
+  if (!firebase.apps.length) firebase.initializeApp({ databaseURL: fbUrl });
+  db = firebase.database();
+}
+
+let roomCode = null, myRole = 'w', isOnline = false, roomRef = null, globalChatRef = null;
+
+function openGlobalChat() {
+  document.getElementById('global-chat-modal').classList.add('open');
+  if (!db) return;
+  if (globalChatRef) globalChatRef.off();
+  globalChatRef = db.ref('sg_global_chat').limitToLast(30);
+  globalChatRef.on('value', snap => {
+    const box = document.getElementById('global-chat-box');
+    box.innerHTML = '';
+    const data = snap.val();
+    if (!data) {
+      box.innerHTML = '<div style="color:var(--text-muted);text-align:center;margin-top:80px">Hali xabarlar yo\'q. Birinchi bo\'lib yozing!</div>';
+      return;
+    }
+    Object.values(data).forEach(m => {
+      const isMe = m.nick === user.nick;
+      box.innerHTML += `<div style="align-self:${isMe ? 'flex-end' : 'flex-start'};background:${isMe ? 'rgba(212,175,55,0.22)' : '#18181f'};border:1px solid ${isMe ? 'var(--border-gold)' : 'var(--border-subtle)'};padding:6px 10px;border-radius:10px;max-width:82%">
+        <div style="font-size:9px;font-weight:800;color:${isMe ? 'var(--gold-light)' : '#38bdf8'}">${m.nick}</div>
+        <div style="color:#fff;margin-top:2px;word-break:break-word">${m.text}</div>
+      </div>`;
+    });
+    box.scrollTop = box.scrollHeight;
+  });
+}
+
+function sendGlobalMsg() {
+  const inp = document.getElementById('global-chat-inp');
+  const txt = inp.value.trim();
+  if (!txt || !db) return;
+  inp.value = '';
+  db.ref('sg_global_chat').push({ nick: user.nick, text: txt, t: Date.now() });
+}
+
+function sendMatchMsg() {
+  const inp = document.getElementById('match-chat-inp');
+  const txt = inp.value.trim();
+  if (!txt) return;
+  inp.value = '';
+  if (isOnline && roomRef) {
+    roomRef.child('chat').push({ nick: user.nick, text: txt });
+  } else {
+    appendMatchChat(user.nick, txt);
+    setTimeout(() => {
+      const botReplies = new Array("Yaxshi yurish! 👍", "O'ylab ko'raychi... 🤔", "Shoshilma, o'yin endi boshlandi! 🔥", "Qiziq taktika! 😎");
+      appendMatchChat("AI Bot", botReplies.at(Math.floor(Math.random() * botReplies.length)));
+    }, 900);
+  }
+}
+
+function appendMatchChat(sender, text) {
+  const box = document.getElementById('match-chat-box');
+  box.innerHTML += `<div><b style="color:var(--gold-light)">${sender}:</b> ${text}</div>`;
+  box.scrollTop = box.scrollHeight;
+}
+function openOnlineModal() {
+  if (!db) return alert("Online baza ulanmagan!");
+  document.getElementById('room-wait-box').style.display = 'none';
+  document.getElementById('create-room-btn').style.display = 'block';
+  document.getElementById('online-modal').classList.add('open');
+}
+
+function createOnlineRoom() {
+  roomCode = String(Math.floor(100000 + Math.random() * 900000));
+  myRole = 'w';
+  isOnline = true;
+  document.getElementById('created-room-code').innerText = roomCode;
+  document.getElementById('room-wait-box').style.display = 'block';
+  document.getElementById('create-room-btn').style.display = 'none';
+
+  roomRef = db.ref('sg_pvp/' + roomCode);
+  roomRef.set({
+    mode: gameMode,
+    mins: mins,
+    host: { nick: user.nick, elo: user.elo, ava: user.ava },
+    guest: null,
+    lastAction: null,
+    sticker: null
+  });
+
+  roomRef.child('guest').on('value', snap => {
+    const g = snap.val();
+    if (g) {
+      roomRef.child('guest').off();
+      closeModals();
+      startOnlineMatch(g.nick, g.ava, g.elo);
+    }
+  });
+}
+
+function joinOnlineRoom() {
+  const code = document.getElementById('join-code-inp').value.trim();
+  if (code.length !== 6) return alert("6 xonali xona kodini kiriting!");
+  roomCode = code;
+  roomRef = db.ref('sg_pvp/' + roomCode);
+  roomRef.once('value', snap => {
+    const data = snap.val();
+    if (!data) return alert("Bunday xona topilmadi!");
+    if (data.guest) return alert("Bu xona allaqachon to'lgan!");
+    myRole = 'b';
+    isOnline = true;
+    setGameMode(data.mode || 'chess');
+    mins = data.mins || 5;
+    roomRef.child('guest').set({ nick: user.nick, elo: user.elo, ava: user.ava });
+    closeModals();
+    startOnlineMatch(data.host.nick, data.host.ava, data.host.elo);
+  });
+}
+
+function cancelOnlineRoom() {
+  if (roomRef && myRole === 'w') roomRef.remove();
+  isOnline = false;
+  closeModals();
+}
+
+function startOnlineMatch(oppName, oppAva, oppElo) {
+  document.getElementById('match-chat-box').innerHTML = '<div style="color:#4ade80;font-size:10px">🟢 Jonli o\'yin boshlandi!</div>';
+  launchGame(oppName, oppAva.startsWith('http') || oppAva.startsWith('data:') ? '👤' : oppAva, oppElo);
+  listenOnlineRoom();
+}
+function listenOnlineRoom() {
+  if (!roomRef) return;
+  roomRef.child('lastAction').on('value', snap => {
+    const act = snap.val();
+    if (!act || act.by === myRole) return;
+    if (act.type === 'chess') {
+      commitChessMove(act.move, true);
+    } else if (act.type === 'checkers') {
+      handleCheckersMove(act.fr, act.fc, act.tr, act.tc, act.cap, true);
+    }
+  });
+  roomRef.child('sticker').on('value', snap => {
+    const st = snap.val();
+    if (st && st.by !== myRole) sendSticker(st.icon, st.text, true);
+  });
+  roomRef.child('chat').on('child_added', snap => {
+    const msg = snap.val();
+    if (msg) appendMatchChat(msg.nick, msg.text);
+  });
+}
+
+const origCommitChess = commitChessMove;
+commitChessMove = function(moveObj, fromRemote) {
+  origCommitChess(moveObj);
+  if (isOnline && !fromRemote && roomRef) {
+    roomRef.child('lastAction').set({ by: myRole, type: 'chess', move: moveObj, t: Date.now() });
+  }
+};
+
+const origHandleCheckers = handleCheckersMove;
+handleCheckersMove = function(fr, fc, tr, tc, capPos, fromRemote) {
+  origHandleCheckers(fr, fc, tr, tc, capPos);
+  if (isOnline && !fromRemote && roomRef) {
+    roomRef.child('lastAction').set({ by: myRole, type: 'checkers', fr, fc, tr, tc, cap: capPos || null, t: Date.now() });
+  }
+};
+
+const origSendSticker = sendSticker;
+sendSticker = function(icon, text, fromRemote) {
+  origSendSticker(icon, text);
+  if (isOnline && !fromRemote && roomRef) {
+    roomRef.child('sticker').set({ by: myRole, icon, text, t: Date.now() });
+  }
+};
+
+function spawnConfetti() {
+  const colors = new Array('#facc15', '#38bdf8', '#4ade80', '#f472b6', '#ffffff');
+  for (let i = 0; i < 45; i++) {
+    const p = document.createElement('div');
+    p.style.cssText = `position:fixed;top:-10px;left:${Math.random()*100}vw;width:8px;height:8px;background:${colors.at(i%5)};border-radius:2px;z-index:999;pointer-events:none;transition:transform 2.2s linear,opacity 2.2s;`;
+    document.body.appendChild(p);
+    requestAnimationFrame(() => {
+      p.style.transform = `translateY(105vh) rotate(${Math.random()*720}deg)`;
+      p.style.opacity = '0';
+    });
+    setTimeout(() => p.remove(), 2300);
+  }
+}
+
+endMatch = function(won, msg) {
+  if (roomRef) { roomRef.off(); if (myRole === 'w') roomRef.remove(); }
+  isOnline = false;
+  if (won) {
+    playTone('win');
+    spawnConfetti();
+    user.wins++;
+    const reward = isRanked ? 150 : 100;
+    user.coins += reward;
+    if (isRanked) user.elo += 20;
+    document.getElementById('res-icon').innerText = '🏆';
+    document.getElementById('res-title').innerText = "G'ALABA!";
+    document.getElementById('res-reward').innerText = `+${reward} 🪙 Tanga${isRanked ? ' • +20 Elo' : ''}`;
+  } else {
+    user.losses++;
+    if (isRanked) user.elo = Math.max(800, user.elo - 12);
+    document.getElementById('res-icon').innerText = '😔';
+    document.getElementById('res-title').innerText = "MAG'LUBIYAT";
+    document.getElementById('res-reward').innerText = isRanked ? '-12 Elo reyting' : 'Keyingi safar albatta yutasiz!';
+  }
+  document.getElementById('res-msg').innerText = msg;
+  document.getElementById('result-modal').classList.add('open');
+  saveUser();
+};
+
+function closeResultModal() {
+  closeModals();
   goTab('sec-home', document.getElementById('nav-home'));
 }
 
