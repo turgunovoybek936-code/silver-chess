@@ -890,7 +890,709 @@ function startRanked() {
   launchGame(rName, '⚔️', rElo);
 }
 
+let mySide = 'w';
 function launchGame(oppName, oppAva, oppElo) {
+  if (isOnline) {
+    mySide = myRole;
+  } else {
+    mySide = (user.wins + user.losses) % 2 === 0 ? 'w' : 'b';
+  }
+  goTab('sec-game');
+  document.getElementById('opp-name').innerText = oppName;
+  document.getElementById('opp-ava').innerText = oppAva;
+  document.getElementById('opp-caps').innerText = 'Elo: ' + oppElo;
+  document.getElementById('me-name').innerText = user.nick;
+  mySec = mins * 60;
+  oppSec = mins * 60;
+  myCaps = new Array();
+  oppCaps = new Array();
+  clearInterval(matchClock);
+  matchClock = setInterval(() => {
+    if (turn === mySide) mySec--; else oppSec--;
+    updateClocks();
+    if (mySec <= 0) { clearInterval(matchClock); endMatch(false, "Vaqtingiz tugadi! Mag'lubiyat."); }
+    if (oppSec <= 0) { clearInterval(matchClock); endMatch(true, "Raqibning vaqti tugadi! G'alaba!"); }
+  }, 1000);
+  setupBoard();
+  updateClocks();
+  if (!isOnline && turn !== mySide) {
+    setTimeout(() => {
+      if (gameMode === 'chess') aiChessMove();
+      else aiCheckersMove();
+    }, 550);
+  }
+}
+
+function updateClocks() {
+  const fmt = s => String(Math.floor(Math.max(0, s) / 60)).padStart(2, '0') + ':' + String(Math.max(0, s) % 60).padStart(2, '0');
+  document.getElementById('me-clock').innerText = fmt(mySec);
+  document.getElementById('opp-clock').innerText = fmt(oppSec);
+  document.getElementById('strip-me').classList.toggle('active-turn', turn === mySide);
+  document.getElementById('strip-opp').classList.toggle('active-turn', turn !== mySide);
+  const sideLabel = mySide === 'w' ? 'Oq' : 'Qora';
+  let st = turn === mySide ? `Sizning yurishingiz (${sideLabel})` : 'Raqib o\'ylamoqda...';
+  if (gameMode === 'chess' && chess && chess.in_check()) {
+    st = turn === mySide ? '⚠️ SIZGA SHOH BERILDI!' : '🔥 Raqibga SHOH!';
+  }
+  document.getElementById('turn-status').innerText = st;
+  renderCaptured();
+}
+
+function renderCaptured() {
+  const icons = { p: '♟', n: '♞', b: '♝', r: '♜', q: '♛', m: '🔴', K: '👑' };
+  const vals = { p: 1, n: 3, b: 3, r: 5, q: 9, m: 1, K: 3 };
+  const myScore = myCaps.reduce((a, b) => a + (vals[b] || 1), 0);
+  const oppScore = oppCaps.reduce((a, b) => a + (vals[b] || 1), 0);
+  const diff = myScore - oppScore;
+  document.getElementById('me-caps').innerHTML = myCaps.map(x => icons[x] || '').join('') + (diff > 0 ? ` <b style="margin-left:4px">+${diff}</b>` : '');
+  if (oppCaps.length > 0) {
+    document.getElementById('opp-caps').innerHTML = oppCaps.map(x => icons[x] || '').join('') + (diff < 0 ? ` <b style="margin-left:4px">+${Math.abs(diff)}</b>` : '');
+  }
+}
+
+function sqName(r, c) {
+  return String.fromCharCode(97 + c) + (8 - r);
+}
+
+function setupBoard() {
+  sel = null; hints = new Array(); turn = 'w'; lastMove = null; chkChainPos = null; chkHistory = new Array();
+  if (gameMode === 'chess') {
+    chess = new Chess();
+  } else {
+    chkGrid = Array.from({ length: 8 }, () => Array(8).fill(null));
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        if ((r + c) % 2 === 1) {
+          if (r < 3) chkGrid.at(r).splice(c, 1, { t: 'm', c: 'b' });
+          if (r > 4) chkGrid.at(r).splice(c, 1, { t: 'm', c: 'w' });
+        }
+      }
+    }
+  }
+  renderBoard();
+}
+
+function renderBoard() {
+  const bEl = document.getElementById('board');
+  bEl.innerHTML = '';
+  const cBoard = gameMode === 'chess' ? chess.board() : null;
+  const inCheck = gameMode === 'chess' && chess.in_check();
+  const flipped = mySide === 'b';
+
+  for (let i = 0; i < 8; i++) {
+    for (let j = 0; j < 8; j++) {
+      const r = flipped ? 7 - i : i;
+      const c = flipped ? 7 - j : j;
+      const sq = document.createElement('div');
+      sq.className = 'sq ' + ((r + c) % 2 === 0 ? 'light' : 'dark');
+      const sName = sqName(r, c);
+
+      if (j === 0) sq.innerHTML += `<span class="coord-rank">${8 - r}</span>`;
+      if (i === 7) sq.innerHTML += `<span class="coord-file">${String.fromCharCode(65 + c)}</span>`;
+
+      if (sel && sel.r === r && sel.c === c) sq.classList.add('selected');
+      if (lastMove && (lastMove.from === sName || lastMove.to === sName)) sq.classList.add('last-move');
+
+      const h = hints.find(x => x.r === r && x.c === c);
+      if (h) sq.classList.add(h.cap ? 'capture-hint' : 'hint');
+
+      const p = gameMode === 'chess' ? cBoard.at(r).at(c) : chkGrid.at(r).at(c);
+      if (p) {
+        const pType = gameMode === 'chess' ? p.type : p.t;
+        const pColor = gameMode === 'chess' ? p.color : p.c;
+        if (inCheck && pType === 'k' && pColor === turn) sq.classList.add('in-check');
+        sq.innerHTML += `<div class="piece-wrap">${getPieceSVG(pType, pColor)}</div>`;
+      }
+      sq.onclick = () => onSquareClick(r, c);
+      bEl.appendChild(sq);
+    }
+  }
+}
+function onSquareClick(r, c) {
+  if (turn !== mySide) return;
+  const move = hints.find(x => x.r === r && x.c === c);
+  if (sel && move) {
+    if (gameMode === 'chess') handleChessMove(sel.r, sel.c, r, c);
+    else handleCheckersMove(sel.r, sel.c, r, c, move.cap);
+    return;
+  }
+  if (gameMode === 'checkers' && chkChainPos && (chkChainPos.r !== r || chkChainPos.c !== c)) return;
+
+  const p = gameMode === 'chess' ? chess.board().at(r).at(c) : chkGrid.at(r).at(c);
+  const pColor = p ? (gameMode === 'chess' ? p.color : p.c) : null;
+  if (p && pColor === mySide) {
+    sel = { r, c };
+    hints = gameMode === 'chess' ? getChessHints(r, c) : getCheckersHints(r, c, chkGrid, Boolean(chkChainPos));
+    renderBoard();
+  } else if (!chkChainPos) {
+    sel = null; hints = new Array(); renderBoard();
+  }
+}
+
+function getChessHints(r, c) {
+  const moves = chess.moves({ square: sqName(r, c), verbose: true });
+  return moves.map(m => {
+    const tc = m.to.charCodeAt(0) - 97;
+    const tr = 8 - parseInt(m.to.charAt(1), 10);
+    return { r: tr, c: tc, cap: Boolean(m.captured) };
+  });
+}
+
+function handleChessMove(fr, fc, tr, tc) {
+  const fromSq = sqName(fr, fc), toSq = sqName(tr, tc);
+  const piece = chess.get(fromSq);
+  const promoRank = mySide === 'w' ? 0 : 7;
+  if (piece && piece.type === 'p' && tr === promoRank) {
+    openPromoModal(fromSq, toSq);
+    return;
+  }
+  commitChessMove({ from: fromSq, to: toSq, promotion: 'q' });
+}
+
+function openPromoModal(fromSq, toSq) {
+  const box = document.getElementById('promo-choices');
+  box.innerHTML = new Array('q', 'r', 'b', 'n').map(t => `
+    <div style="background:#1e1e24;border:1px solid var(--border-gold);border-radius:12px;padding:8px;cursor:pointer" onclick="pickPromo('${fromSq}','${toSq}','${t}')">
+      <div style="width:46px;height:46px;margin:auto">${getPieceSVG(t, mySide)}</div>
+    </div>
+  `).join('');
+  document.getElementById('promo-modal').classList.add('open');
+}
+
+function pickPromo(fromSq, toSq, promoType) {
+  closeModals();
+  commitChessMove({ from: fromSq, to: toSq, promotion: promoType });
+}
+
+function commitChessMove(moveObj) {
+  const m = chess.move(moveObj);
+  if (!m) return;
+  if (m.captured) {
+    if (m.color === mySide) myCaps.push(m.captured);
+    else oppCaps.push(m.captured);
+  }
+  playTone(chess.in_check() ? 'check' : (m.captured ? 'capture' : 'move'));
+  lastMove = { from: m.from, to: m.to };
+  sel = null; hints = new Array();
+
+  if (chess.game_over()) {
+    turn = chess.turn();
+    updateClocks(); renderBoard();
+    clearInterval(matchClock);
+    if (chess.in_checkmate()) {
+      const won = m.color === mySide;
+      endMatch(won, won ? "🏆 MOT! Siz g'alaba qozondingiz!" : "😔 Sizga MOT qo'yildi!");
+    } else {
+      endMatch(false, "🤝 Durang (Pat yoki takrorlanish)!");
+    }
+    return;
+  }
+
+  turn = chess.turn();
+  updateClocks(); renderBoard();
+  if (!isOnline && turn !== mySide) setTimeout(aiChessMove, 420);
+}
+
+/* PRO CHECKERS (FLYING KING + MANDATORY & MULTI-JUMP CAPTURE) */
+function getAllCheckersMoves(color, boardState) {
+  let jumps = new Array(), steps = new Array();
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const p = boardState.at(r).at(c);
+      if (p && p.c === color) {
+        const ms = getPieceCheckersMoves(r, c, boardState);
+        ms.forEach(m => {
+          const item = { fr: r, fc: c, r: m.r, c: m.c, cap: m.cap };
+          if (m.cap) jumps.push(item); else steps.push(item);
+        });
+      }
+    }
+  }
+  return jumps.length > 0 ? jumps : steps;
+}
+
+function getPieceCheckersMoves(r, c, boardState) {
+  const p = boardState.at(r).at(c);
+  if (!p) return new Array();
+  const res = new Array(), inB = (nr, nc) => nr >= 0 && nr < 8 && nc >= 0 && nc < 8;
+  const allDirs = new Array(new Array(-1,-1), new Array(-1,1), new Array(1,-1), new Array(1,1));
+
+  if (p.t === 'K') {
+    allDirs.forEach(d => {
+      let nr = r + d.at(0), nc = c + d.at(1), enemy = null;
+      while (inB(nr, nc)) {
+        const cell = boardState.at(nr).at(nc);
+        if (!cell) {
+          if (!enemy) res.push({ r: nr, c: nc, cap: null });
+          else res.push({ r: nr, c: nc, cap: enemy });
+        } else if (cell.c === p.c) {
+          break;
+        } else {
+          if (enemy) break;
+          enemy = { r: nr, c: nc };
+        }
+        nr += d.at(0); nc += d.at(1);
+      }
+    });
+  } else {
+    allDirs.forEach(d => {
+      const mr = r + d.at(0), mc = c + d.at(1), jr = r + d.at(0) * 2, jc = c + d.at(1) * 2;
+      if (inB(jr, jc)) {
+        const mid = boardState.at(mr).at(mc);
+        if (mid && mid.c !== p.c && !boardState.at(jr).at(jc)) res.push({ r: jr, c: jc, cap: { r: mr, c: mc } });
+      }
+    });
+    const fDirs = p.c === 'w' ? new Array(new Array(-1,-1), new Array(-1,1)) : new Array(new Array(1,-1), new Array(1,1));
+    fDirs.forEach(d => {
+      const nr = r + d.at(0), nc = c + d.at(1);
+      if (inB(nr, nc) && !boardState.at(nr).at(nc)) res.push({ r: nr, c: nc, cap: null });
+    });
+  }
+  const jOnly = res.filter(x => x.cap);
+  return jOnly.length > 0 ? jOnly : res;
+}
+
+function getCheckersHints(r, c, boardState, onlyJumps) {
+  const all = getAllCheckersMoves(mySide, boardState);
+  const mine = all.filter(m => m.fr === r && m.fc === c);
+  return onlyJumps ? mine.filter(m => m.cap) : mine;
+}
+
+function handleCheckersMove(fr, fc, tr, tc, capPos) {
+  if (!chkChainPos) chkHistory.push(JSON.stringify(chkGrid));
+  const p = chkGrid.at(fr).at(fc);
+  chkGrid.at(tr).splice(tc, 1, p);
+  chkGrid.at(fr).splice(fc, 1, null);
+
+  let didCap = false;
+  if (capPos) {
+    const victim = chkGrid.at(capPos.r).at(capPos.c);
+    if (victim) {
+      if (p.c === mySide) myCaps.push(victim.t); else oppCaps.push(victim.t);
+    }
+    chkGrid.at(capPos.r).splice(capPos.c, 1, null);
+    didCap = true;
+  }
+
+  if (p.t === 'm' && ((p.c === 'w' && tr === 0) || (p.c === 'b' && tr === 7))) {
+    p.t = 'K';
+  }
+
+  playTone(didCap ? 'capture' : 'move');
+  lastMove = { from: sqName(fr, fc), to: sqName(tr, tc) };
+
+  if (didCap) {
+    const nextJumps = getPieceCheckersMoves(tr, tc, chkGrid).filter(m => m.cap);
+    if (nextJumps.length > 0) {
+      if (p.c === mySide) {
+        chkChainPos = { r: tr, c: tc };
+        sel = { r: tr, c: tc };
+        hints = nextJumps;
+        renderBoard();
+        return;
+      } else if (!isOnline) {
+        renderBoard();
+        setTimeout(() => {
+          const nj = nextJumps.at(0);
+          handleCheckersMove(tr, tc, nj.r, nj.c, nj.cap);
+        }, 350);
+        return;
+      }
+    }
+  }
+
+  chkChainPos = null; sel = null; hints = new Array();
+  const oppColor = p.c === 'w' ? 'b' : 'w';
+  const oppMoves = getAllCheckersMoves(oppColor, chkGrid);
+  if (oppMoves.length === 0) {
+    renderBoard(); clearInterval(matchClock);
+    const won = p.c === mySide;
+    endMatch(won, won ? "🏆 Ajoyib g'alaba!" : "😔 Raqib g'alaba qozondi!");
+    return;
+  }
+
+  turn = oppColor;
+  updateClocks(); renderBoard();
+  if (!isOnline && turn !== mySide) setTimeout(aiCheckersMove, 420);
+}
+/* MINIMAX AI ENGINE (PLAYS BOTH WHITE & BLACK) */
+function evalChessBoard(game, aiColor) {
+  const vals = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
+  let score = 0;
+  const b = game.board();
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const p = b.at(r).at(c);
+      if (p) {
+        const v = vals[p.type] || 0;
+        const centerBonus = (r >= 2 && r <= 5 && c >= 2 && c <= 5) ? 15 : 0;
+        score += p.color === aiColor ? (v + centerBonus) : -(v + centerBonus);
+      }
+    }
+  }
+  return score;
+}
+
+function minimaxChess(depth, alpha, beta, isMax, aiColor) {
+  if (depth === 0 || chess.game_over()) return evalChessBoard(chess, aiColor);
+  const moves = chess.moves({ verbose: true });
+  if (isMax) {
+    let maxEval = -999999;
+    for (let i = 0; i < moves.length; i++) {
+      chess.move(moves.at(i));
+      const ev = minimaxChess(depth - 1, alpha, beta, false, aiColor);
+      chess.undo();
+      if (ev > maxEval) maxEval = ev;
+      if (ev > alpha) alpha = ev;
+      if (beta <= alpha) break;
+    }
+    return maxEval;
+  } else {
+    let minEval = 999999;
+    for (let i = 0; i < moves.length; i++) {
+      chess.move(moves.at(i));
+      const ev = minimaxChess(depth - 1, alpha, beta, true, aiColor);
+      chess.undo();
+      if (ev < minEval) minEval = ev;
+      if (ev < beta) beta = ev;
+      if (beta <= alpha) break;
+    }
+    return minEval;
+  }
+}
+
+function aiChessMove() {
+  const aiColor = mySide === 'w' ? 'b' : 'w';
+  if (isOnline || turn !== aiColor || chess.game_over()) return;
+  const moves = chess.moves({ verbose: true });
+  if (moves.length === 0) return;
+  if (aiLevel === 1) {
+    const rnd = moves.at(Math.floor(Math.random() * moves.length));
+    commitChessMove({ from: rnd.from, to: rnd.to, promotion: 'q' });
+    return;
+  }
+  const depth = aiLevel === 3 ? 3 : 2;
+  let bestMove = moves.at(0), bestVal = -999999;
+  for (let i = 0; i < moves.length; i++) {
+    const m = moves.at(i);
+    chess.move(m);
+    const val = minimaxChess(depth - 1, -999999, 999999, false, aiColor) + (Math.random() * 6);
+    chess.undo();
+    if (val > bestVal) { bestVal = val; bestMove = m; }
+  }
+  commitChessMove({ from: bestMove.from, to: bestMove.to, promotion: 'q' });
+}
+
+function aiCheckersMove() {
+  const aiColor = mySide === 'w' ? 'b' : 'w';
+  if (isOnline || turn !== aiColor) return;
+  const moves = getAllCheckersMoves(aiColor, chkGrid);
+  if (moves.length === 0) return;
+  if (aiLevel === 1) {
+    const rnd = moves.at(Math.floor(Math.random() * moves.length));
+    handleCheckersMove(rnd.fr, rnd.fc, rnd.r, rnd.c, rnd.cap);
+    return;
+  }
+  const promoRow = aiColor === 'b' ? 7 : 0;
+  let best = moves.at(0), bestScore = -9999;
+  moves.forEach(m => {
+    let sc = Math.random() * 10;
+    if (m.cap) sc += 120 * aiLevel;
+    if (m.r === promoRow) sc += 80;
+    if (m.c >= 2 && m.c <= 5) sc += 15;
+    if (sc > bestScore) { bestScore = sc; best = m; }
+  });
+  handleCheckersMove(best.fr, best.fc, best.r, best.c, best.cap);
+}
+
+function undoMove() {
+  if (isOnline) return alert("Online o'yinda yurishni orqaga qaytarib bo'lmaydi!");
+  if (turn !== mySide) return;
+  if (user.coins < 100) return alert("Yetarli tanga yo'q (100 🪙 kerak)!");
+  if (gameMode === 'chess') {
+    if (chess.history().length < 2) return alert("Orqaga qaytarish uchun yurish yo'q!");
+    user.coins -= 100; saveUser();
+    chess.undo(); chess.undo();
+    lastMove = null; sel = null; hints = new Array();
+    updateClocks(); renderBoard();
+  } else {
+    if (chkHistory.length === 0) return alert("Orqaga qaytarish uchun yurish yo'q!");
+    user.coins -= 100; saveUser();
+    chkGrid = JSON.parse(chkHistory.pop());
+    chkChainPos = null; sel = null; hints = new Array();
+    updateClocks(); renderBoard();
+  }
+}
+
+function showHint() {
+  if (turn !== mySide) return;
+  if (user.coins < 80) return alert("Yetarli tanga yo'q (80 🪙 kerak)!");
+  user.coins -= 80; saveUser();
+  if (gameMode === 'chess') {
+    const moves = chess.moves({ verbose: true });
+    if (moves.length > 0) {
+      const m = moves.at(0);
+      const fc = m.from.charCodeAt(0) - 97, fr = 8 - parseInt(m.from.charAt(1), 10);
+      const tc = m.to.charCodeAt(0) - 97, tr = 8 - parseInt(m.to.charAt(1), 10);
+      sel = { r: fr, c: fc };
+      hints = new Array({ r: tr, c: tc, cap: Boolean(m.captured) });
+      renderBoard();
+    }
+  } else {
+    const ms = getAllCheckersMoves(mySide, chkGrid);
+    if (ms.length > 0) {
+      const m = ms.at(0);
+      sel = { r: m.fr, c: m.fc };
+      hints = new Array({ r: m.r, c: m.c, cap: m.cap });
+      renderBoard();
+    }
+  }
+}
+
+function resignMatch() {
+  clearInterval(matchClock);
+  if (isOnline && roomRef) {
+    roomRef.child('resignedBy').set(myRole);
+  }
+  endMatch(false, "Siz taslim bo'ldingiz.");
+}
+/* FIREBASE REALTIME DB (ONLINE PVP, CHATS & RESULT MODAL) */
+const fbUrl = 'https://' + ['silver-gaming-850c4-default-rtdb','.firebaseio','.com'].join('');
+let db = null;
+if (window.firebase) {
+  if (!firebase.apps.length) firebase.initializeApp({ databaseURL: fbUrl });
+  db = firebase.database();
+}
+
+let roomCode = null, myRole = 'w', isOnline = false, roomRef = null, globalChatRef = null;
+
+function openGlobalChat() {
+  document.getElementById('global-chat-modal').classList.add('open');
+  if (!db) return;
+  if (globalChatRef) globalChatRef.off();
+  globalChatRef = db.ref('sg_global_chat').limitToLast(30);
+  globalChatRef.on('value', snap => {
+    const box = document.getElementById('global-chat-box');
+    box.innerHTML = '';
+    const data = snap.val();
+    if (!data) {
+      box.innerHTML = '<div style="color:var(--text-muted);text-align:center;margin-top:80px">Hali xabarlar yo\'q. Birinchi bo\'lib yozing!</div>';
+      return;
+    }
+    Object.values(data).forEach(m => {
+      const isMe = m.nick === user.nick;
+      box.innerHTML += `<div style="align-self:${isMe ? 'flex-end' : 'flex-start'};background:${isMe ? 'rgba(212,175,55,0.22)' : '#18181f'};border:1px solid ${isMe ? 'var(--border-gold)' : 'var(--border-subtle)'};padding:6px 10px;border-radius:10px;max-width:82%">
+        <div style="font-size:9px;font-weight:800;color:${isMe ? 'var(--gold-light)' : '#38bdf8'}">${m.nick}</div>
+        <div style="color:#fff;margin-top:2px;word-break:break-word">${m.text}</div>
+      </div>`;
+    });
+    box.scrollTop = box.scrollHeight;
+  });
+}
+
+function sendGlobalMsg() {
+  const inp = document.getElementById('global-chat-inp');
+  const txt = inp.value.trim();
+  if (!txt || !db) return;
+  inp.value = '';
+  db.ref('sg_global_chat').push({ nick: user.nick, text: txt, t: Date.now() });
+}
+
+function sendMatchMsg() {
+  const inp = document.getElementById('match-chat-inp');
+  const txt = inp.value.trim();
+  if (!txt) return;
+  inp.value = '';
+  if (isOnline && roomRef) {
+    roomRef.child('chat').push({ nick: user.nick, text: txt });
+  } else {
+    appendMatchChat(user.nick, txt);
+    setTimeout(() => {
+      const botReplies = new Array("Yaxshi yurish! 👍", "O'ylab ko'raychi... 🤔", "Shoshilma, o'yin endi boshlandi! 🔥", "Qiziq taktika! 😎");
+      appendMatchChat("AI Bot", botReplies.at(Math.floor(Math.random() * botReplies.length)));
+    }, 900);
+  }
+}
+
+function appendMatchChat(sender, text) {
+  const box = document.getElementById('match-chat-box');
+  box.innerHTML += `<div><b style="color:var(--gold-light)">${sender}:</b> ${text}</div>`;
+  box.scrollTop = box.scrollHeight;
+}
+
+function openOnlineModal() {
+  if (!db) return alert("Online baza ulanmagan!");
+  document.getElementById('room-wait-box').style.display = 'none';
+  document.getElementById('create-room-btn').style.display = 'block';
+  document.getElementById('online-modal').classList.add('open');
+}
+
+function createOnlineRoom() {
+  roomCode = String(Math.floor(100000 + Math.random() * 900000));
+  myRole = 'w';
+  isOnline = true;
+  document.getElementById('created-room-code').innerText = roomCode;
+  document.getElementById('room-wait-box').style.display = 'block';
+  document.getElementById('create-room-btn').style.display = 'none';
+
+  roomRef = db.ref('sg_pvp/' + roomCode);
+  roomRef.set({
+    mode: gameMode,
+    mins: mins,
+    host: { nick: user.nick, elo: user.elo, ava: user.ava },
+    guest: null,
+    lastAction: null,
+    sticker: null,
+    resignedBy: null
+  });
+
+  roomRef.child('guest').on('value', snap => {
+    const g = snap.val();
+    if (g) {
+      roomRef.child('guest').off();
+      closeModals();
+      startOnlineMatch(g.nick, g.ava, g.elo);
+    }
+  });
+}
+
+function joinOnlineRoom() {
+  const code = document.getElementById('join-code-inp').value.trim();
+  if (code.length !== 6) return alert("6 xonali xona kodini kiriting!");
+  roomCode = code;
+  roomRef = db.ref('sg_pvp/' + roomCode);
+  roomRef.once('value', snap => {
+    const data = snap.val();
+    if (!data) return alert("Bunday xona topilmadi!");
+    if (data.guest) return alert("Bu xona allaqachon to'lgan!");
+    myRole = 'b';
+    isOnline = true;
+    setGameMode(data.mode || 'chess');
+    mins = data.mins || 5;
+    roomRef.child('guest').set({ nick: user.nick, elo: user.elo, ava: user.ava });
+    closeModals();
+    startOnlineMatch(data.host.nick, data.host.ava, data.host.elo);
+  });
+}
+
+function cancelOnlineRoom() {
+  if (roomRef && myRole === 'w') roomRef.remove();
+  isOnline = false;
+  closeModals();
+}
+
+function startOnlineMatch(oppName, oppAva, oppElo) {
+  document.getElementById('match-chat-box').innerHTML = `<div style="color:#4ade80;font-size:10px">🟢 Jonli o'yin boshlandi! Siz: ${myRole === 'w' ? 'Oq' : 'Qora'}</div>`;
+  launchGame(oppName, oppAva.startsWith('http') || oppAva.startsWith('data:') ? '👤' : oppAva, oppElo);
+  listenOnlineRoom();
+}
+
+function listenOnlineRoom() {
+  if (!roomRef) return;
+  roomRef.child('lastAction').on('value', snap => {
+    const act = snap.val();
+    if (!act || act.by === myRole) return;
+    if (act.type === 'chess') {
+      origCommitChess(act.move);
+    } else if (act.type === 'checkers') {
+      origHandleCheckers(act.fr, act.fc, act.tr, act.tc, act.cap);
+    }
+  });
+  roomRef.child('sticker').on('value', snap => {
+    const st = snap.val();
+    if (st && st.by !== myRole) origSendSticker(st.icon, st.text);
+  });
+  roomRef.child('chat').on('child_added', snap => {
+    const msg = snap.val();
+    if (msg) appendMatchChat(msg.nick, msg.text);
+  });
+  roomRef.child('resignedBy').on('value', snap => {
+    const resBy = snap.val();
+    if (resBy && resBy !== myRole) {
+      clearInterval(matchClock);
+      endMatch(true, "🏳️ Raqib taslim bo'ldi! G'alaba!");
+    }
+  });
+}
+
+const origCommitChess = commitChessMove;
+commitChessMove = function(moveObj) {
+  origCommitChess(moveObj);
+  if (isOnline && roomRef) {
+    roomRef.child('lastAction').set({ by: myRole, type: 'chess', move: moveObj, t: Date.now() });
+  }
+};
+
+const origHandleCheckers = handleCheckersMove;
+handleCheckersMove = function(fr, fc, tr, tc, capPos) {
+  origHandleCheckers(fr, fc, tr, tc, capPos);
+  if (isOnline && roomRef) {
+    roomRef.child('lastAction').set({ by: myRole, type: 'checkers', fr, fc, tr, tc, cap: capPos || null, t: Date.now() });
+  }
+};
+
+const origSendSticker = sendSticker;
+sendSticker = function(icon, text) {
+  origSendSticker(icon, text);
+  if (isOnline && roomRef) {
+    roomRef.child('sticker').set({ by: myRole, icon, text, t: Date.now() });
+  }
+};
+
+function spawnConfetti() {
+  const colors = new Array('#facc15', '#38bdf8', '#4ade80', '#f472b6', '#ffffff');
+  for (let i = 0; i < 45; i++) {
+    const p = document.createElement('div');
+    p.style.cssText = `position:fixed;top:-10px;left:${Math.random()*100}vw;width:8px;height:8px;background:${colors.at(i%5)};border-radius:2px;z-index:999;pointer-events:none;transition:transform 2.2s linear,opacity 2.2s;`;
+    document.body.appendChild(p);
+    requestAnimationFrame(() => {
+      p.style.transform = `translateY(105vh) rotate(${Math.random()*720}deg)`;
+      p.style.opacity = '0';
+    });
+    setTimeout(() => p.remove(), 2300);
+  }
+}
+
+function endMatch(won, msg) {
+  clearInterval(matchClock);
+  if (roomRef) { roomRef.off(); if (myRole === 'w') roomRef.remove(); }
+  isOnline = false;
+  if (won) {
+    playTone('win');
+    spawnConfetti();
+    user.wins++;
+    const reward = isRanked ? 150 : 100;
+    user.coins += reward;
+    if (isRanked) user.elo += 20;
+    document.getElementById('res-icon').innerText = '🏆';
+    document.getElementById('res-title').innerText = "G'ALABA!";
+    document.getElementById('res-title').style.color = '#facc15';
+    document.getElementById('res-reward').innerText = `+${reward} 🪙 Tanga${isRanked ? ' • +20 Elo' : ''}`;
+    document.getElementById('res-reward').style.color = '#4ade80';
+  } else {
+    user.losses++;
+    if (isRanked) user.elo = Math.max(800, user.elo - 12);
+    document.getElementById('res-icon').innerText = '💔';
+    document.getElementById('res-title').innerText = "MAG'LUBIYAT!";
+    document.getElementById('res-title').style.color = '#ef4444';
+    document.getElementById('res-reward').innerText = isRanked ? '-12 Elo reyting' : 'Keyingi safar albatta yutasiz!';
+    document.getElementById('res-reward').style.color = '#f87171';
+  }
+  document.getElementById('res-msg').innerText = msg;
+  document.getElementById('result-modal').classList.add('open');
+  saveUser();
+}
+
+function closeResultModal() {
+  closeModals();
+  goTab('sec-home', document.getElementById('nav-home'));
+}
+
+refreshUI();
+</script>
+</body>
+</html>
+
   goTab('sec-game');
   document.getElementById('opp-name').innerText = oppName;
   document.getElementById('opp-ava').innerText = oppAva;
